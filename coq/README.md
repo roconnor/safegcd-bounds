@@ -1,12 +1,12 @@
 # Coq proof of bounds on divsteps iterations in safegcd
 
-This directory contains Coq proofs that establish upper bounds on the number of iterations needed for divsteps and hddivsteps to cover 256-bit and 521-bit input values.
+This directory contains Coq proofs that establish upper bounds on the number of iterations needed for divsteps and hddivsteps.
 The `divsteps` directory contains the proof that 724 iterations of `divstep` is sufficient for 256-bit inputs. 
-The `hddivsteps` directory proves a generic rational-contraction bound and specializes it through `hddivsteps_gcd_bits` to 590 iterations for 256-bit inputs and 1201 iterations for 521-bit inputs. The final theorems are derived from that generic proof; no concrete 590-step or 1201-step hddivsteps computation is run.
+The `hddivsteps` directory contains a generic proof that `⌈(9437⋅b + 1) / 4096⌉` iterations is sufficient for `b`-bit inputs.
 
 ## Building
 
-The proof has been developed using [Coq 8.13](https://coq.inria.fr/news/coq-8-13-0-is-out.html) and this is a requirement (although the proof could be backported to work with earlier version of Coq).
+The proof has been developed using [Coq 8.13](https://coq.inria.fr/news/coq-8-13-0-is-out.html) and this is a requirement (although the proof could be backported to work with earlier versions of Coq).
 
 To build the proof, run the following commands in either the `divsteps` or `hddivsteps` directory, depending on which proof you wish to build.
 
@@ -18,54 +18,32 @@ $ make -j2
 
 ## Results
 
-The final proofs of this development are in `divsteps/divsteps724_proof.v`, `hddivsteps/hddivsteps590_proof.v`, and `hddivsteps/hddivsteps1201_proof.v`.
-During the build these files will each print three variants of the main theorem and then print any assumptions that these theorems depend on.
+The main theorems of this development are in `divsteps/divsteps724_proof.v`, `hddivsteps/hddivsteps_power.v`.
+Two applications of the `hddivsteps` result are given in `hddivsteps/hddivsteps590_proof.v` and `hddivsteps/hddivsteps1201_proof.v` which establish a 590 step bound for 256 bit inputs and a 1201 step bound for 521 bit inputs.
+During the build these files will each print the main theorems and then print any assumptions that these theorems depend on.
 For example, when building the `hddivsteps` project, the following output should be printed:
 
 ```
-hddivsteps590_gcd
-     : forall f g : Z,
+hddivsteps_gcd_bits
+     : forall (f g : Z) (b n : nat),
        Z.Odd f ->
-       (f <= 2 ^ 256)%Z ->
        (0 <= g <= f)%Z ->
-       Znumtheory.Zis_gcd f g
-         (hddivsteps.f (N.iter 590 hddivsteps.step (hddivsteps.init f g)))
-Closed under the global context
-hddivsteps590_inverse
-     : forall f g : Z,
-       Z.Odd f ->
-       (f <= 2 ^ 256)%Z ->
-       (0 <= g <= f)%Z ->
-       Znumtheory.rel_prime f g ->
-       let st := N.iter 590 hddivsteps.step (hddivsteps.init f g) in
-       Z.abs (hddivsteps.f st) = 1%Z /\
-       eqm f (hddivsteps.d st * hddivsteps.f st * g) 1
-Closed under the global context
-hddivsteps590_prime_inverse
-     : forall f g : Z,
-       Z.Odd f ->
-       Znumtheory.prime f ->
-       (g < f <= 2 ^ 256)%Z ->
-       let st := N.iter 590 hddivsteps.step (hddivsteps.init f g) in
-       (g = 0%Z -> hddivsteps.d st = 0%Z) /\
-       ((0 < g)%Z ->
-        Z.abs (hddivsteps.f st) = 1%Z /\
-        eqm f (hddivsteps.d st * hddivsteps.f st * g) 1)
+       (f <= 2 ^ Z.of_nat b)%Z ->
+       (Z.to_nat 9437 * b + 1 <= 4096 * n)%nat ->
+       let st := Nat.iter n hddivsteps.step (hddivsteps.init f g) in
+       hddivsteps.g st = 0%Z /\ Z.abs (hddivsteps.f st) = Z.gcd f g
 Closed under the global context
 ```
 
-The 1201 specialization in `hddivsteps/hddivsteps1201_proof.v` is analogous, using the `2^521` bound and `N.iter 1201` in all three public theorems.
+Similar theorems will also be printed for the applications in `hddivsteps/hddivsteps590_proof.v` and `hddivsteps/hddivsteps1201_proof.v`.
 
-The first theorem concludes under the conditions that `f` is odd, bounded by `2^256` and `0 <= g <= f`, that the `hddivsteps.f` field of the state after iterating `hddivsteps.step` 590 times from the `hddivsteps.init f g` state is a GCD of `f` and `g`.
+The main theorem concludes under the conditions that `f` is odd, bounded by `2^b` and `0 <= g <= f` and if `n` is such that `9437 * b + 1 <= 4096 * n`, that the `hddivsteps.g` field of the state after  iterating `hddivsteps.step` n times from the `hddivsteps.init f g` state is 0 and the absolute value of the `hddivsteps.f` field is the GCD of `f` and `g`.
 
-The second theorem concludes under the conditions that `f` is odd, bounded by `2^256` and `0 <= g <= f`, `f` and `g` are relatively prime, and `st` is the state after iterating `hddivsteps.step` 590 times from the `hddivsteps.init f g`, that the absolute value of the `hddivsteps.f` field of `st` is 1 and that the product of the `hddivsteps.d` field of `st`, the `hddivsteps.f` field of `st`, and `g` equals `1` modulo `f`.
+The formal definitions of `hddivsteps.State`, `hddivsteps.step` function, and the initial `hddivsteps.init` state can be found at the top of the `hddivsteps/hddivsteps_def.v` file:
 
-The thrid theorem states under the conditions that `f` is odd, prime, and `g < f <= 2^256` and `st` is the state after iterating `hddivsteps.step` 590 times from the `hddivsteps.init f g`, that
-1. if `g = 0` then the `hddivsteps.d` field `st` is 0.
-2. if `0 < g` then the absolute value of the `hddivsteps.f` field of `st` is 1 and that the product of the `hddivsteps.d` field of `st`, the `hddivsteps.f` field of `st`, and `g` equals `1` modulo `f`.
-
-The formal definitions of the `hddivsteps.State` the `hddivsteps.step` function and the initial `hddivsteps.init` state can be found at the top of the `hddivsteps/hddivsteps_def.v` file.  They are
 ```
+Definition INC : Z := 2.
+
 Module hddivsteps.
 
 Record State : Set :=
@@ -115,6 +93,11 @@ if Z.even (g st)
                ; e := div2M (modulus st) (e st + d st)
                ; modulus := modulus st
                |}.
+
+(* ... *)
+
+End Step.
+End hddivsteps.
 ```
 
 The `Closed under the global context` statements mean that Coq has verified these theorems to hold without the use of any assumptions.
