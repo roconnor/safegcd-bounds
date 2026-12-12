@@ -7,3 +7,6 @@ divsteps_checks.v
 divsteps_instances.v
 divsteps_w.v
 divsteps_w_cases.v
+divsteps_lattice.v
+divsteps_iteration.v
+divsteps.v
