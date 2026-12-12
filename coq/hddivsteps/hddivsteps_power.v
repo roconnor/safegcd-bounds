@@ -6,48 +6,51 @@ Local Open Scope Q_scope.
 Lemma db_s1_exact : s^(1%Z) <= s.
 Proof. rewrite Qpower_1_r. apply Qle_refl. Qed.
 
-Lemma dyadic_upper_square : forall a n u, 0 < a -> a^(Z.of_nat n) <= u -> a^(Z.of_nat (2*n)) <= u*u.
+Lemma dyadic_upper_square : forall a (n : Z) u,
+  0 < a -> a^n <= u -> a^(2*n) <= u*u.
 Proof.
-  intros a n u Ha H. assert (Hp : 0 <= a^(Z.of_nat n)) by (apply Qpower_0_le; lra).
-  replace (2*n)%nat with (n*2)%nat by lia. rewrite Nat2Z.inj_mul, Qpower_mult.
-  change (2%Z) with (Z.of_nat (S 1)). rewrite !Qpower_nat_succ.
-  cbn [Z.of_nat]. rewrite !Qpower_0_r. ring_simplify.
+  intros a n u Ha H. assert (Hp : 0 <= a^n) by (apply Qpower_0_le; lra).
+  assert (Hne : ~a==0) by (apply Qnot_eq_sym,Qlt_not_eq; exact Ha).
+  replace (2*n)%Z with (n+n)%Z by ring. rewrite Qpower_plus by exact Hne.
   apply Qmult_le_compat_nonneg; split; assumption.
 Qed.
 
-Lemma dyadic_upper_mul : forall a n u m v, 0 < a -> a^(Z.of_nat n) <= u -> a^(Z.of_nat m) <= v -> a^(Z.of_nat (n+m)) <= u*v.
+Lemma dyadic_upper_mul : forall a (n : Z) u (m : Z) v,
+  0 < a -> a^n <= u -> a^m <= v -> a^(n+m) <= u*v.
 Proof.
-  intros a n u m v Ha Hn Hm. assert (Hne : ~a==0) by (apply Qnot_eq_sym,Qlt_not_eq; exact Ha).
-  rewrite Qpower_nat_add by exact Hne.
-  assert (Hp : 0 <= a^(Z.of_nat n)) by (apply Qpower_0_le; lra).
-  assert (Hq : 0 <= a^(Z.of_nat m)) by (apply Qpower_0_le; lra).
+  intros a n u m v Ha Hn Hm.
+  assert (Hne : ~a==0) by (apply Qnot_eq_sym,Qlt_not_eq; exact Ha).
+  rewrite Qpower_plus by exact Hne.
+  assert (Hp : 0 <= a^n) by (apply Qpower_0_le; lra).
+  assert (Hq : 0 <= a^m) by (apply Qpower_0_le; lra).
   apply Qmult_le_compat_nonneg; split; assumption.
 Qed.
 
-Lemma dyadic_upper_square_mul : forall a n u, 0 < a ->
-  a^(Z.of_nat n) <= u -> a^(Z.of_nat (2*n+1)) <= u*u*a.
+Lemma dyadic_upper_square_mul : forall a (n : Z) u, 0 < a ->
+  a^n <= u -> a^(2*n+1) <= u*u*a.
 Proof.
   intros a n u Ha H.
   assert (Hs := dyadic_upper_square a n u Ha H).
   assert (Ha1 : a^(1%Z) <= a) by (rewrite Qpower_1_r; apply Qle_refl).
-  apply (dyadic_upper_mul a (2*n)%nat (u*u) 1%nat a Ha Hs Ha1).
+  apply (dyadic_upper_mul a (2*n)%Z (u*u) 1%Z a Ha Hs Ha1).
 Qed.
 
-Lemma dyadic_lower_square : forall a n l, 0 <= l -> l <= a^(Z.of_nat n) -> l*l <= a^(Z.of_nat (2*n)).
+Lemma dyadic_lower_square : forall a (n : Z) l,
+  0 <= l -> l <= a^n -> l*l <= a^(2*n).
 Proof.
-  intros a n l Hl H. assert (Hp : 0 <= a^(Z.of_nat n)) by lra.
-  replace (2*n)%nat with (n*2)%nat by lia. rewrite Nat2Z.inj_mul, Qpower_mult.
+  intros a n l Hl H. assert (Hp : 0 <= a^n) by lra.
+  replace (2*n)%Z with (n*2)%Z by ring. rewrite Qpower_mult.
   change (2%Z) with (Z.of_nat (S 1)). rewrite !Qpower_nat_succ.
   cbn [Z.of_nat]. rewrite !Qpower_0_r. ring_simplify.
   apply Qmult_le_compat_nonneg; split; assumption.
 Qed.
 
-Lemma dyadic_square_eq : forall a n u,
-  a^(Z.of_nat n) == u -> u*u == a^(Z.of_nat (2*n)).
+Lemma dyadic_square_eq : forall a (n : Z) u,
+  a^n == u -> u*u == a^(2*n).
 Proof.
   intros a n u H. rewrite <- H.
-  replace (2*n)%nat with (n*2)%nat by lia.
-  rewrite Nat2Z.inj_mul, Qpower_mult.
+  replace (2*n)%Z with (n*2)%Z by ring.
+  rewrite Qpower_mult.
   change (2%Z) with (Z.of_nat (S 1)).
   rewrite !Qpower_nat_succ. cbn [Z.of_nat]. rewrite !Qpower_0_r. ring.
 Qed.
@@ -91,7 +94,7 @@ Definition du2 : Q := (1263320461286501729#2305843009213693952).
 Lemma du2_bound : s^(2%Z) <= du2.
 Proof.
   assert (H := dyadic_upper_square s 1 du1 s_pos du1_bound).
-  assert (E : (2*1)%nat = 2%nat) by (vm_compute; reflexivity).
+  assert (E : (2*1)%Z = 2%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(2%Z) <= du1*du1) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -101,7 +104,7 @@ Definition du4 : Q := (2768581523595359795#9223372036854775808).
 Lemma du4_bound : s^(4%Z) <= du4.
 Proof.
   assert (H := dyadic_upper_square s 2 du2 s_pos du2_bound).
-  assert (E : (2*2)%nat = 4%nat) by (vm_compute; reflexivity).
+  assert (E : (2*2)%Z = 4%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(4%Z) <= du2*du2) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -111,7 +114,7 @@ Definition du9 : Q := (4921038809019800311#73786976294838206464).
 Lemma du9_bound : s^(9%Z) <= du9.
 Proof.
   assert (H := dyadic_upper_square_mul s 4 du4 s_pos du4_bound).
-  assert (E : (2*4+1)%nat = 9%nat) by (vm_compute; reflexivity).
+  assert (E : (2*4+1)%Z = 9%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(9%Z) <= du4*du4*s) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -121,7 +124,7 @@ Definition du18 : Q := (21004572178690539517#4722366482869645213696).
 Lemma du18_bound : s^(18%Z) <= du18.
 Proof.
   assert (H := dyadic_upper_square s 9 du9 s_pos du9_bound).
-  assert (E : (2*9)%nat = 18%nat) by (vm_compute; reflexivity).
+  assert (E : (2*9)%Z = 18%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(18%Z) <= du9*du9) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -131,7 +134,7 @@ Definition du36 : Q := (11958534542651651687#604462909807314587353088).
 Lemma du36_bound : s^(36%Z) <= du36.
 Proof.
   assert (H := dyadic_upper_square s 18 du18 s_pos du18_bound).
-  assert (E : (2*18)%nat = 36%nat) by (vm_compute; reflexivity).
+  assert (E : (2*18)%Z = 36%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(36%Z) <= du18*du18) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -141,7 +144,7 @@ Definition du73 : Q := (2869115976928549935#9903520314283042199192993792).
 Lemma du73_bound : s^(73%Z) <= du73.
 Proof.
   assert (H := dyadic_upper_square_mul s 36 du36 s_pos du36_bound).
-  assert (E : (2*36+1)%nat = 73%nat) by (vm_compute; reflexivity).
+  assert (E : (2*36+1)%Z = 73%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(73%Z) <= du36*du36*s) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -151,7 +154,7 @@ Definition du147 : Q := (10569838726763234247#1701411834604692317316873037158841
 Lemma du147_bound : s^(147%Z) <= du147.
 Proof.
   assert (H := dyadic_upper_square_mul s 73 du73 s_pos du73_bound).
-  assert (E : (2*73+1)%nat = 147%nat) by (vm_compute; reflexivity).
+  assert (E : (2*73+1)%Z = 147%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(147%Z) <= du73*du73*s) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -161,7 +164,7 @@ Definition du294 : Q := (24225736588173345607#6277101735386680763835789423207666
 Lemma du294_bound : s^(294%Z) <= du294.
 Proof.
   assert (H := dyadic_upper_square s 147 du147 s_pos du147_bound).
-  assert (E : (2*147)%nat = 294%nat) by (vm_compute; reflexivity).
+  assert (E : (2*147)%Z = 294%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(294%Z) <= du147*du147) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -171,7 +174,7 @@ Definition du589 : Q := (23549199903136194655#2135987035920910082395021706169552
 Lemma du589_bound : s^(589%Z) <= du589.
 Proof.
   assert (H := dyadic_upper_square_mul s 294 du294 s_pos du294_bound).
-  assert (E : (2*294+1)%nat = 589%nat) by (vm_compute; reflexivity).
+  assert (E : (2*294+1)%Z = 589%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(589%Z) <= du294*du294*s) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -181,7 +184,7 @@ Definition du1179 : Q := (22252278539221854403#247330401473104534060502521019647
 Lemma du1179_bound : s^(1179%Z) <= du1179.
 Proof.
   assert (H := dyadic_upper_square_mul s 589 du589 s_pos du589_bound).
-  assert (E : (2*589+1)%nat = 1179%nat) by (vm_compute; reflexivity).
+  assert (E : (2*589+1)%Z = 1179%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(1179%Z) <= du589*du589*s) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -191,7 +194,7 @@ Definition du2359 : Q := (19868777661480639827#331615851818697717108728376064274
 Lemma du2359_bound : s^(2359%Z) <= du2359.
 Proof.
   assert (H := dyadic_upper_square_mul s 1179 du1179 s_pos du1179_bound).
-  assert (E : (2*1179+1)%nat = 2359%nat) by (vm_compute; reflexivity).
+  assert (E : (2*1179+1)%Z = 2359%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(2359%Z) <= du1179*du1179*s) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -201,7 +204,7 @@ Definition du4718 : Q := (21400433820946162711#596143540225991923146302416688458
 Lemma du4718_bound : s^(4718%Z) <= du4718.
 Proof.
   assert (H := dyadic_upper_square s 2359 du2359 s_pos du2359_bound).
-  assert (E : (2*2359)%nat = 4718%nat) by (vm_compute; reflexivity).
+  assert (E : (2*2359)%Z = 4718%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (s^(4718%Z) <= du2359*du2359) in H.
   eapply Qle_trans; [exact H|]. vm_compute. discriminate.
@@ -225,7 +228,7 @@ Definition dt2 : Q := (4#1).
 Lemma dt2_eq : dt2 == (2:Q)^(2%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 1 dt1 dt1_eq).
-  assert (E : (2*1)%nat = 2%nat) by (vm_compute; reflexivity).
+  assert (E : (2*1)%Z = 2%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -234,7 +237,7 @@ Definition dt4 : Q := (16#1).
 Lemma dt4_eq : dt4 == (2:Q)^(4%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 2 dt2 dt2_eq).
-  assert (E : (2*2)%nat = 4%nat) by (vm_compute; reflexivity).
+  assert (E : (2*2)%Z = 4%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -243,7 +246,7 @@ Definition dt8 : Q := (256#1).
 Lemma dt8_eq : dt8 == (2:Q)^(8%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 4 dt4 dt4_eq).
-  assert (E : (2*4)%nat = 8%nat) by (vm_compute; reflexivity).
+  assert (E : (2*4)%Z = 8%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -252,7 +255,7 @@ Definition dt16 : Q := (65536#1).
 Lemma dt16_eq : dt16 == (2:Q)^(16%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 8 dt8 dt8_eq).
-  assert (E : (2*8)%nat = 16%nat) by (vm_compute; reflexivity).
+  assert (E : (2*8)%Z = 16%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -261,7 +264,7 @@ Definition dt32 : Q := (4294967296#1).
 Lemma dt32_eq : dt32 == (2:Q)^(32%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 16 dt16 dt16_eq).
-  assert (E : (2*16)%nat = 32%nat) by (vm_compute; reflexivity).
+  assert (E : (2*16)%Z = 32%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -270,7 +273,7 @@ Definition dt64 : Q := (18446744073709551616#1).
 Lemma dt64_eq : dt64 == (2:Q)^(64%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 32 dt32 dt32_eq).
-  assert (E : (2*32)%nat = 64%nat) by (vm_compute; reflexivity).
+  assert (E : (2*32)%Z = 64%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -279,7 +282,7 @@ Definition dt128 : Q := (340282366920938463463374607431768211456#1).
 Lemma dt128_eq : dt128 == (2:Q)^(128%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 64 dt64 dt64_eq).
-  assert (E : (2*64)%nat = 128%nat) by (vm_compute; reflexivity).
+  assert (E : (2*64)%Z = 128%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -288,7 +291,7 @@ Definition dt256 : Q := (1157920892373161954235709850086879078532699846656405640
 Lemma dt256_eq : dt256 == (2:Q)^(256%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 128 dt128 dt128_eq).
-  assert (E : (2*128)%nat = 256%nat) by (vm_compute; reflexivity).
+  assert (E : (2*128)%Z = 256%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -297,7 +300,7 @@ Definition dt512 : Q := (1340780792994259709957402499820584612747936582059239337
 Lemma dt512_eq : dt512 == (2:Q)^(512%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 256 dt256 dt256_eq).
-  assert (E : (2*256)%nat = 512%nat) by (vm_compute; reflexivity).
+  assert (E : (2*256)%Z = 512%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -306,7 +309,7 @@ Definition dt1024 : Q := (179769313486231590772930519078902473361797697894230657
 Lemma dt1024_eq : dt1024 == (2:Q)^(1024%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 512 dt512 dt512_eq).
-  assert (E : (2*512)%nat = 1024%nat) by (vm_compute; reflexivity).
+  assert (E : (2*512)%Z = 1024%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -315,7 +318,7 @@ Definition dt2048 : Q := (323170060713110073007148766886699519604441026697154840
 Lemma dt2048_eq : dt2048 == (2:Q)^(2048%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 1024 dt1024 dt1024_eq).
-  assert (E : (2*1024)%nat = 2048%nat) by (vm_compute; reflexivity).
+  assert (E : (2*1024)%Z = 2048%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -324,7 +327,7 @@ Definition dt4096 : Q := (104438888141315250669175271071662438257996424904738378
 Lemma dt4096_eq : dt4096 == (2:Q)^(4096%Z).
 Proof.
   assert (H := dyadic_square_eq (2:Q) 2048 dt2048 dt2048_eq).
-  assert (E : (2*2048)%nat = 4096%nat) by (vm_compute; reflexivity).
+  assert (E : (2*2048)%Z = 4096%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   eapply Qeq_trans; [|exact H]. vm_compute. reflexivity.
 Qed.
@@ -354,7 +357,7 @@ Definition dl2 : Q := (70365103568881#70368744177664).
 Lemma dl2_bound : dl2 <= dr^(2%Z).
 Proof.
   assert (H := dyadic_lower_square dr 1 dl1 (ltac:(vm_compute; discriminate)) dl1_bound).
-  assert (E : (2*1)%nat = 2%nat) by (vm_compute; reflexivity).
+  assert (E : (2*1)%Z = 2%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl1*dl1 <= dr^(2%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -364,7 +367,7 @@ Definition dl4 : Q := (18444835395587048095#18446744073709551616).
 Lemma dl4_bound : dl4 <= dr^(4%Z).
 Proof.
   assert (H := dyadic_lower_square dr 2 dl2 (ltac:(vm_compute; discriminate)) dl2_bound).
-  assert (E : (2*2)%nat = 4%nat) by (vm_compute; reflexivity).
+  assert (E : (2*2)%Z = 4%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl2*dl2 <= dr^(4%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -374,7 +377,7 @@ Definition dl8 : Q := (9221463457477399361#9223372036854775808).
 Lemma dl8_bound : dl8 <= dr^(8%Z).
 Proof.
   assert (H := dyadic_lower_square dr 4 dl4 (ltac:(vm_compute; discriminate)) dl4_bound).
-  assert (E : (2*4)%nat = 8%nat) by (vm_compute; reflexivity).
+  assert (E : (2*4)%Z = 8%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl4*dl4 <= dr^(8%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -384,7 +387,7 @@ Definition dl16 : Q := (9219555273039663773#9223372036854775808).
 Lemma dl16_bound : dl16 <= dr^(16%Z).
 Proof.
   assert (H := dyadic_lower_square dr 8 dl8 (ltac:(vm_compute; discriminate)) dl8_bound).
-  assert (E : (2*8)%nat = 16%nat) by (vm_compute; reflexivity).
+  assert (E : (2*8)%Z = 16%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl8*dl8 <= dr^(16%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -394,7 +397,7 @@ Definition dl32 : Q := (36862960354624939491#36893488147419103232).
 Lemma dl32_bound : dl32 <= dr^(32%Z).
 Proof.
   assert (H := dyadic_lower_square dr 16 dl16 (ltac:(vm_compute; discriminate)) dl16_bound).
-  assert (E : (2*16)%nat = 32%nat) by (vm_compute; reflexivity).
+  assert (E : (2*16)%Z = 32%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl16*dl16 <= dr^(32%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -404,7 +407,7 @@ Definition dl64 : Q := (36832457822281323541#36893488147419103232).
 Lemma dl64_bound : dl64 <= dr^(64%Z).
 Proof.
   assert (H := dyadic_lower_square dr 32 dl32 (ltac:(vm_compute; discriminate)) dl32_bound).
-  assert (E : (2*32)%nat = 64%nat) by (vm_compute; reflexivity).
+  assert (E : (2*32)%Z = 64%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl32*dl32 <= dr^(64%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -414,7 +417,7 @@ Definition dl128 : Q := (36771528455355235299#36893488147419103232).
 Lemma dl128_bound : dl128 <= dr^(128%Z).
 Proof.
   assert (H := dyadic_lower_square dr 64 dl64 (ltac:(vm_compute; discriminate)) dl64_bound).
-  assert (E : (2*64)%nat = 128%nat) by (vm_compute; reflexivity).
+  assert (E : (2*64)%Z = 128%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl64*dl64 <= dr^(128%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -424,7 +427,7 @@ Definition dl256 : Q := (2290623245523867555#2305843009213693952).
 Lemma dl256_bound : dl256 <= dr^(256%Z).
 Proof.
   assert (H := dyadic_lower_square dr 128 dl128 (ltac:(vm_compute; discriminate)) dl128_bound).
-  assert (E : (2*128)%nat = 256%nat) by (vm_compute; reflexivity).
+  assert (E : (2*128)%Z = 256%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl128*dl128 <= dr^(256%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -434,7 +437,7 @@ Definition dl512 : Q := (18204031521551118723#18446744073709551616).
 Lemma dl512_bound : dl512 <= dr^(512%Z).
 Proof.
   assert (H := dyadic_lower_square dr 256 dl256 (ltac:(vm_compute; discriminate)) dl256_bound).
-  assert (E : (2*256)%nat = 512%nat) by (vm_compute; reflexivity).
+  assert (E : (2*256)%Z = 512%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl256*dl256 <= dr^(512%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -444,7 +447,7 @@ Definition dl1024 : Q := (2245564056680345463#2305843009213693952).
 Lemma dl1024_bound : dl1024 <= dr^(1024%Z).
 Proof.
   assert (H := dyadic_lower_square dr 512 dl512 (ltac:(vm_compute; discriminate)) dl512_bound).
-  assert (E : (2*512)%nat = 1024%nat) by (vm_compute; reflexivity).
+  assert (E : (2*512)%Z = 1024%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl512*dl512 <= dr^(1024%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -454,7 +457,7 @@ Definition dl2048 : Q := (17494887249498331555#18446744073709551616).
 Lemma dl2048_bound : dl2048 <= dr^(2048%Z).
 Proof.
   assert (H := dyadic_lower_square dr 1024 dl1024 (ltac:(vm_compute; discriminate)) dl1024_bound).
-  assert (E : (2*1024)%nat = 2048%nat) by (vm_compute; reflexivity).
+  assert (E : (2*1024)%Z = 2048%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl1024*dl1024 <= dr^(2048%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
@@ -464,7 +467,7 @@ Definition dl4096 : Q := (33184292973292155933#36893488147419103232).
 Lemma dl4096_bound : dl4096 <= dr^(4096%Z).
 Proof.
   assert (H := dyadic_lower_square dr 2048 dl2048 (ltac:(vm_compute; discriminate)) dl2048_bound).
-  assert (E : (2*2048)%nat = 4096%nat) by (vm_compute; reflexivity).
+  assert (E : (2*2048)%Z = 4096%Z) by (vm_compute; reflexivity).
   rewrite E in H.
   change (dl2048*dl2048 <= dr^(4096%Z)) in H.
   eapply Qle_trans; [|exact H]. vm_compute. discriminate.
