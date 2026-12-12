@@ -19,7 +19,7 @@ $ make -j2
 ## Results
 
 The main theorems of this development are in `divsteps/divsteps724_proof.v`, `hddivsteps/hddivsteps_power.v`.
-Two applications of the `hddivsteps` result are given in `hddivsteps/hddivsteps590_proof.v` and `hddivsteps/hddivsteps1201_proof.v` which establish a 590 step bound for 256 bit inputs and a 1201 step bound for 521 bit inputs.
+Two applications of the `hddivsteps` result are given in `hddivsteps/hddivsteps590.v` and `hddivsteps/hddivsteps1201.v` which establish a 590 step bound for 256 bit inputs and a 1201 step bound for 521 bit inputs.
 During the build these files will each print the main theorems and then print any assumptions that these theorems depend on.
 For example, when building the `hddivsteps` project, the following output should be printed:
 
@@ -35,7 +35,7 @@ hddivsteps_gcd_bits
 Closed under the global context
 ```
 
-Similar theorems will also be printed for the applications in `hddivsteps/hddivsteps590_proof.v` and `hddivsteps/hddivsteps1201_proof.v`.
+Similar theorems will also be printed for the applications in `hddivsteps/hddivsteps590.v` and `hddivsteps/hddivsteps1201.v`.
 
 The main theorem concludes under the conditions that `f` is odd, bounded by `2^b` and `0 <= g <= f` and if `n` is such that `9437 * b + 1 <= 4096 * n`, that the `hddivsteps.g` field of the state after  iterating `hddivsteps.step` n times from the `hddivsteps.init f g` state is 0 and the absolute value of the `hddivsteps.f` field is the GCD of `f` and `g`.
 

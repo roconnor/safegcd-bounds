@@ -1,7 +1,5 @@
 -R . hddivsteps
-hddivsteps590_proof.v
 hddivsteps590.v
-hddivsteps1201_proof.v
 hddivsteps1201.v
 hddivsteps_def.v
 hddivsteps_compat.v
