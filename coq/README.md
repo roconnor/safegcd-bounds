@@ -1,31 +1,43 @@
-# Coq proof of bounds on divsteps iterations in safegcd
+# Coq proof of bounds on iterations for safegcd
 
-This directory contains Coq proofs that establish upper bounds on the number of iterations needed for divsteps and hddivsteps.
-The `divsteps` directory contains a generic proof that `⌈(11585⋅b + 1) / 4096⌉` iterations is sufficient for `b`-bit inputs.
-The `slowdivsteps` directory preserves the older, sharper computation that 724 iterations of `divsteps.step` suffice for 256-bit inputs.
-The `hddivsteps` directory contains a generic proof that `⌈(9437⋅b + 1) / 4096⌉` iterations is sufficient for `b`-bit inputs.
+This directory contains Coq proofs that establish upper bounds on the number of iterations needed for the safegcd algorithm.
+The `divsteps` directory contains a proof that `⌈(11585⋅b + 1) / 4096⌉` iterations suffice for `b`-bit inputs for the original "δ₀ = 1" safegcd algorithm.
+The `hddivsteps` directory contains a proof that `⌈(9437⋅b + 1) / 4096⌉` iterations suffice for `b`-bit inputs for the modified "δ₀ = ½" safegcd algorithm.
+The `slowdivsteps` directory contains a legacy, specialized, but slightly sharper, proof that 724 iterations suffice for 256-bit inputs for the original "δ₀ = 1" safegcd algorithm.
 
 ## Building
 
-The proof has been developed using [Coq 8.13](https://coq.inria.fr/news/coq-8-13-0-is-out.html) and this is a requirement (although the proof could be backported to work with earlier versions of Coq).
+The proofs have been developed using [Coq 8.13](https://coq.inria.fr/news/coq-8-13-0-is-out.html) and this is a requirement (although the proofs could be backported to work with earlier versions of Coq).
 
-To build the generic `divsteps` or `hddivsteps` proof, run the following commands in its directory. The preserved `slowdivsteps` development is excluded because its pre-existing Coq 8.13.2 `export` attribute failure was reproduced on base.
+To build the generic `divsteps`, `hddivsteps`, or `slowdivsteps` projects, run the following commands from the corresponding project directory.
 
+```sh
+coq_makefile -f _CoqProject -o Makefile
+make -j2
 ```
-$ coq_makefile -f _CoqProject -o Makefile
 
-$ make -j2
-```
+**Note:** The `slowdivsteps` project can take multiple days to verify.
 
 ## Results
 
-The main theorems of this development are in `divsteps/divsteps_power.v`, `slowdivsteps/divsteps724_proof.v`, and `hddivsteps/hddivsteps_power.v`.
-Two applications of the `divsteps` result are given in `divsteps/divsteps725.v` and `divsteps/divsteps1474.v`, which establish 725-step and 1474-step bounds for 256-bit and 521-bit inputs.
-Two applications of the `hddivsteps` result are given in `hddivsteps/hddivsteps590.v` and `hddivsteps/hddivsteps1201.v` which establish a 590 step bound for 256 bit inputs and a 1201 step bound for 521 bit inputs.
-During the build these files will each print the main theorems and then print any assumptions that these theorems depend on.
+The main generic theorems are in:
+
+- `divsteps/divsteps_power.v`
+- `hddivsteps/hddivsteps_power.v`
+
+Applications of these theorems to specific input sizes are provided in the following files:
+
+- `divsteps/divsteps725.v` establishes a 725-iteration bound for 256-bit inputs.
+- `divsteps/divsteps1474.v` establishes a 1474-iteration bound for 521-bit inputs.
+- `hddivsteps/hddivsteps590.v` establishes a 590-iteration bound for 256-bit inputs.
+- `hddivsteps/hddivsteps1201.v` establishes a 1201-iteration bound for 521-bit inputs.
+
+The main result for the specialized `slowdivsteps` project is in `slowdivsteps/divsteps724.v`, which establishes a 724-iteration bound for 256-bit inputs.
+
+During the build, these files will each print the main theorems, followed by any assumptions that these theorems depend on.
 For example, when building the `hddivsteps` project, the following output should be printed:
 
-```
+```text
 hddivsteps_gcd_bits
      : forall (f g : Z) (b n : nat),
        Z.Odd f ->
@@ -39,13 +51,21 @@ Closed under the global context
 
 Similar theorems will also be printed for the applications in `hddivsteps/hddivsteps590.v` and `hddivsteps/hddivsteps1201.v`.
 
-The `divsteps` theorem has the same shape, with the arithmetic premise `Z.to_nat 11585 * b + 1 <= 4096 * n` and iteration function `divsteps.step`.
+The main `hddivsteps` theorem states that, given integers *f* and *g*, a bit bound *b*, and an iteration count *n*, under the following conditions,
 
-The main `hddivsteps` theorem concludes under the conditions that `f` is odd, bounded by `2^b` and `0 <= g <= f` and if `n` is such that `9437 * b + 1 <= 4096 * n`, that the `hddivsteps.g` field of the state after  iterating `hddivsteps.step` n times from the `hddivsteps.init f g` state is 0 and the absolute value of the `hddivsteps.f` field is the GCD of `f` and `g`.
+- *f* is odd,
+- *g* is nonnegative and no greater than *f*,
+- *f* is bounded by 2<sup>*b*</sup>,
+- 9437⋅*b* + 1 ≤ 4096⋅*n*,
 
-The formal definitions of `hddivsteps.State`, `hddivsteps.step` function, and the initial `hddivsteps.init` state can be found at the top of the `hddivsteps/hddivsteps_def.v` file:
+then after iterating `hddivsteps.step` *n* times from the `hddivsteps.init f g` state the resulting state `st` satisfies:
 
-```
+- `hddivsteps.g st` = 0.
+- The absolute value of `hddivsteps.f st` is the greatest common divisor of f and g.
+
+The formal definitions of `hddivsteps.State`, the `hddivsteps.step` function, and the initial `hddivsteps.init` state can be found at the top of the `hddivsteps/hddivsteps_def.v` file:
+
+```coq
 Definition INC : Z := 2.
 
 Module hddivsteps.
@@ -59,7 +79,7 @@ Record State : Set :=
  ; modulus : Z
  }.
 
-Definition init f g := 
+Definition init f g :=
 {| delta := 1
  ; f := f
  ; g := g
@@ -104,6 +124,6 @@ End Step.
 End hddivsteps.
 ```
 
-The `Closed under the global context` statements mean that Coq has verified these theorems to hold without the use of any assumptions.
+The `Closed under the global context` statements mean that Coq has verified that these theorems do not depend on any additional assumptions.
 
-Similar output is produced when building the `divsteps` project.
+Similar output is produced when building the `divsteps` project, but with the premise `11585 * b + 1 <= 4096 * n` and using the `divsteps` iteration function.
