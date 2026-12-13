@@ -11,3 +11,5 @@ divsteps_lattice.v
 divsteps_iteration.v
 divsteps.v
 divsteps_power.v
+divsteps725.v
+divsteps1474.v
