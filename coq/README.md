@@ -1,29 +1,35 @@
-# Coq proof of bounds on iterations for safegcd
+# Coq Proof of Bounds on Iterations for safegcd
 
-This directory contains Coq proofs that establish upper bounds on the number of iterations needed for the safegcd algorithm.
-The `divsteps` directory contains a proof that `⌈(11585⋅b + 1) / 4096⌉` iterations suffice for `b`-bit inputs for the original "δ₀ = 1" safegcd algorithm.
-The `hddivsteps` directory contains a proof that `⌈(9437⋅b + 1) / 4096⌉` iterations suffice for `b`-bit inputs for the modified "δ₀ = ½" safegcd algorithm.
-The `slowdivsteps` directory contains a legacy, specialized, but slightly sharper, proof that 724 iterations suffice for 256-bit inputs for the original "δ₀ = 1" safegcd algorithm.
+This directory contains Coq proofs establishing upper bounds on the number of iterations needed for the safegcd algorithm:
+
+- **`divsteps`**: Proves that `⌈(11585⋅b + 1) / 4096⌉` iterations suffice for `b`-bit inputs for the original "δ₀ = 1" safegcd algorithm.
+- **`hddivsteps`**: Proves that `⌈(9437⋅b + 1) / 4096⌉` iterations suffice for `b`-bit inputs for the modified "δ₀ = ½" safegcd algorithm.
+- **`slowdivsteps`**: Contains a legacy, slightly sharper, proof that 724 iterations suffice for 256-bit inputs for the original "δ₀ = 1" safegcd algorithm.
 
 ## Building
 
-The proofs have been developed using [Coq 8.13](https://coq.inria.fr/news/coq-8-13-0-is-out.html) and this is a requirement (although the proofs could be backported to work with earlier versions of Coq).
+The proofs have been developed using [Coq 8.14](https://rocq-prover.org/doc/V8.14.1/refman/index.html).
 
 To build the generic `divsteps`, `hddivsteps`, or `slowdivsteps` projects, run the following commands from the corresponding project directory.
 
 ```sh
 coq_makefile -f _CoqProject -o Makefile
-make -j2
+make
 ```
 
-**Note:** The `slowdivsteps` project can take multiple days to verify.
+> [!NOTE]
+> The `slowdivsteps` project can take multiple days to verify.
 
 ## Results
+
+### Main Theorems
 
 The main generic theorems are in:
 
 - `divsteps/divsteps_power.v`
 - `hddivsteps/hddivsteps_power.v`
+
+### Specific Input Sizes
 
 Applications of these theorems to specific input sizes are provided in the following files:
 
@@ -31,8 +37,9 @@ Applications of these theorems to specific input sizes are provided in the follo
 - `divsteps/divsteps1474.v` establishes a 1474-iteration bound for 521-bit inputs.
 - `hddivsteps/hddivsteps590.v` establishes a 590-iteration bound for 256-bit inputs.
 - `hddivsteps/hddivsteps1201.v` establishes a 1201-iteration bound for 521-bit inputs.
+- `slowdivsteps/divsteps724.v` establishes a 724-iteration bound for 256-bit inputs.
 
-The main result for the specialized `slowdivsteps` project is in `slowdivsteps/divsteps724.v`, which establishes a 724-iteration bound for 256-bit inputs.
+### Verification Output
 
 During the build, these files will each print the main theorems, followed by any assumptions that these theorems depend on.
 For example, when building the `hddivsteps` project, the following output should be printed:
@@ -51,17 +58,26 @@ Closed under the global context
 ```
 
 Similar theorems will also be printed for the applications in `hddivsteps/hddivsteps590.v` and `hddivsteps/hddivsteps1201.v`.
+Building the `divsteps` project produces analogous output, using the premise `11585 * b + 1 <= 4096 * n` and the `divsteps` iteration function.
 
-The main `hddivsteps` theorem first takes a bit bound *b*, an iteration count *n*, and the premise 9437⋅*b* + 1 ≤ 4096⋅*n*. It then takes integers *f* and *g* under the following conditions:
+
+The `Closed under the global context` statements confirm that Coq has verified these theorems without depending on any additional assumptions.
+
+### Understanding the `hddivsteps` Theorem
+
+The main `hddivsteps` theorem first takes a bit bound *b*, an iteration count *n*, such that 9437⋅*b* + 1 ≤ 4096⋅*n*.
+Then it takes integers *f* and *g* under the following conditions:
 
 - *f* is odd,
 - *f* is bounded by 2<sup>*b*</sup>,
 - *g* is nonnegative and no greater than *f*,
 
-then after iterating `hddivsteps.step` *n* times from the `hddivsteps.init f g` state the resulting state `st` satisfies:
+and states that after iterating `hddivsteps.step` *n* times from the `hddivsteps.init f g` state the resulting state `st` satisfies:
 
-- `Znumtheory.Zis_gcd f g (hddivsteps.f st)` holds, giving the signed gcd relation.
+- `hddivsteps.f st` is a GCD of *f* and *g* (unique up to a sign).
 - `hddivsteps.g st` = 0.
+
+### Formal Definitions
 
 The formal definitions of `hddivsteps.State`, the `hddivsteps.step` function, and the initial `hddivsteps.init` state can be found at the top of the `hddivsteps/hddivsteps_def.v` file:
 
@@ -123,7 +139,3 @@ if Z.even (g st)
 End Step.
 End hddivsteps.
 ```
-
-The `Closed under the global context` statements mean that Coq has verified that these theorems do not depend on any additional assumptions.
-
-Similar output is produced when building the `divsteps` project, but with the premise `11585 * b + 1 <= 4096 * n` and using the `divsteps` iteration function.
