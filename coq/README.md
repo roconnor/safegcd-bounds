@@ -39,29 +39,29 @@ For example, when building the `hddivsteps` project, the following output should
 
 ```text
 hddivsteps_gcd_bits
-     : forall (f g : Z) (b n : nat),
+     : forall (b : Z) (n : N),
+       (9437 * b + 1 <= 4096 * Z.of_N n)%Z ->
+       forall f g : Z,
        Z.Odd f ->
+       (f <= 2 ^ b)%Z ->
        (0 <= g <= f)%Z ->
-       (f <= 2 ^ Z.of_nat b)%Z ->
-       (Z.to_nat 9437 * b + 1 <= 4096 * n)%nat ->
-       let st := Nat.iter n hddivsteps.step (hddivsteps.init f g) in
-       hddivsteps.g st = 0%Z /\ Z.abs (hddivsteps.f st) = Z.gcd f g
+       let st := N.iter n hddivsteps.step (hddivsteps.init f g) in
+       Znumtheory.Zis_gcd f g (hddivsteps.f st) /\ hddivsteps.g st = 0%Z
 Closed under the global context
 ```
 
 Similar theorems will also be printed for the applications in `hddivsteps/hddivsteps590.v` and `hddivsteps/hddivsteps1201.v`.
 
-The main `hddivsteps` theorem states that, given integers *f* and *g*, a bit bound *b*, and an iteration count *n*, under the following conditions,
+The main `hddivsteps` theorem first takes a bit bound *b*, an iteration count *n*, and the premise 9437⋅*b* + 1 ≤ 4096⋅*n*. It then takes integers *f* and *g* under the following conditions:
 
 - *f* is odd,
-- *g* is nonnegative and no greater than *f*,
 - *f* is bounded by 2<sup>*b*</sup>,
-- 9437⋅*b* + 1 ≤ 4096⋅*n*,
+- *g* is nonnegative and no greater than *f*,
 
 then after iterating `hddivsteps.step` *n* times from the `hddivsteps.init f g` state the resulting state `st` satisfies:
 
+- `Znumtheory.Zis_gcd f g (hddivsteps.f st)` holds, giving the signed gcd relation.
 - `hddivsteps.g st` = 0.
-- The absolute value of `hddivsteps.f st` is the greatest common divisor of f and g.
 
 The formal definitions of `hddivsteps.State`, the `hddivsteps.step` function, and the initial `hddivsteps.init` state can be found at the top of the `hddivsteps/hddivsteps_def.v` file:
 

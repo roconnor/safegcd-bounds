@@ -5,11 +5,11 @@ Lemma divsteps725_zero : forall f g,
   Z.Odd f ->
   (f <= 2^256)%Z ->
   (0 <= g <= f)%Z ->
-  divsteps.g (Nat.iter 725 divsteps.step (divsteps.init f g)) = 0%Z.
+  divsteps.g (N.iter 725 divsteps.step (divsteps.init f g)) = 0%Z.
 Proof.
   intros f g Hf HM Hg.
-  refine (proj1 (divsteps_gcd_bits f g 256 725 Hf Hg HM _)).
-  apply Nat.leb_le.
+  refine (proj2 (divsteps_gcd_bits 256 725 _ f g Hf HM Hg)).
+  apply Z.leb_le.
   vm_compute. reflexivity.
 Qed.
 
@@ -21,10 +21,8 @@ Theorem divsteps725_gcd : forall f g,
     (divsteps.f (N.iter 725 divsteps.step (divsteps.init f g))).
 Proof.
 intros f g Hf HM Hg.
-rewrite N2Nat.inj_iter.
-apply (divsteps.gcd_spec _ (divsteps.init f g)).
-- cbn [divsteps.f]. exact Hf.
-- apply divsteps725_zero; assumption.
+refine (proj1 (divsteps_gcd_bits 256 725 _ f g Hf HM Hg)).
+apply Z.leb_le; vm_compute; reflexivity.
 Qed.
 
 Check divsteps725_gcd.
@@ -47,7 +45,7 @@ apply divsteps.modulo_spec.
 - cbn [divsteps.f]. exact Hf.
 - apply divsteps.modulo_init.
 - exact Hprime.
-- apply divsteps725_zero; assumption.
+- rewrite <- N2Nat.inj_iter. apply divsteps725_zero; assumption.
 Qed.
 
 Check divsteps725_inverse.

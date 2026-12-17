@@ -1,4 +1,4 @@
-Require Import List ZArith QArith Qpower Lqa Lra Field Psatz.
+Require Import List ZArith NArith QArith Qpower Lqa Lra Field Psatz.
 Require Import divsteps_def divsteps_cert divsteps_data.
 Require Import divsteps_instances divsteps_lattice divsteps_iteration.
 Local Open Scope Z_scope.
@@ -69,44 +69,45 @@ Proof.
 Qed.
 
 Lemma zero_iter : forall n st, divsteps.g st = 0%Z ->
-  divsteps.g (Nat.iter n divsteps.step st) = 0%Z.
+  divsteps.g (N.iter n divsteps.step st) = 0%Z.
 Proof.
-  induction n as [|n IH]; intros st Hz; [exact Hz|].
-  simpl. apply divsteps.zero_step. apply IH. exact Hz.
+  intros n st Hz. apply N.iter_invariant.
+  - intros x Hx. apply divsteps.zero_step. exact Hx.
+  - exact Hz.
 Qed.
 
 Lemma bounded_zero_dec : forall f g n,
-  {k : nat | (k <= n)%nat /\
-    divsteps.g (Nat.iter k divsteps.step (divsteps.init f g)) = 0%Z} +
-  {forall k, (k <= n)%nat ->
-    divsteps.g (Nat.iter k divsteps.step (divsteps.init f g)) <> 0%Z}.
+  {k : N | (k <= n)%N /\
+    divsteps.g (N.iter k divsteps.step (divsteps.init f g)) = 0%Z} +
+  {forall k, (k <= n)%N ->
+    divsteps.g (N.iter k divsteps.step (divsteps.init f g)) <> 0%Z}.
 Proof.
-  intros f g n. induction n as [|n IH].
+  intros f g n. induction n using N.peano_rect.
   - destruct (Z.eq_dec g 0) as [Hz|Hz].
-    + left. exists 0%nat. simpl. split; [lia|exact Hz].
-    + right. intros k Hk. assert (k = 0)%nat by lia. subst k. exact Hz.
-  - destruct IH as [[k [Hk Hz]]|Hnz].
+    + left. exists 0%N. simpl. split; [lia|exact Hz].
+    + right. intros k Hk. assert (k = 0)%N by lia. subst k. exact Hz.
+  - destruct IHn as [[k [Hk Hz]]|Hnz].
     + left. exists k. split; [lia|exact Hz].
     + destruct (Z.eq_dec
-        (divsteps.g (Nat.iter (S n) divsteps.step (divsteps.init f g))) 0)
+        (divsteps.g (N.iter (N.succ n) divsteps.step (divsteps.init f g))) 0)
         as [Hz|Hz].
-      * left. exists (S n). split; [lia|exact Hz].
-      * right. intros k Hk. destruct (Nat.eq_dec k (S n)) as [->|Hne]; [exact Hz|].
+      * left. exists (N.succ n). split; [lia|exact Hz].
+      * right. intros k Hk. destruct (N.eq_dec k (N.succ n)) as [->|Hne]; [exact Hz|].
         apply Hnz. lia.
 Qed.
 
-Lemma zero_extend : forall k n f g, (k <= n)%nat ->
-  divsteps.g (Nat.iter k divsteps.step (divsteps.init f g)) = 0%Z ->
-  divsteps.g (Nat.iter n divsteps.step (divsteps.init f g)) = 0%Z.
+Lemma zero_extend : forall k n f g, (k <= n)%N ->
+  divsteps.g (N.iter k divsteps.step (divsteps.init f g)) = 0%Z ->
+  divsteps.g (N.iter n divsteps.step (divsteps.init f g)) = 0%Z.
 Proof.
-  intros k n f g Hk Hz. replace n with ((n-k)+k)%nat by lia.
-  rewrite Nat_iter_add. apply zero_iter. exact Hz.
+  intros k n f g Hk Hz. replace n with ((n-k)+k)%N by lia.
+  rewrite N.iter_add. apply zero_iter. exact Hz.
 Qed.
 
 Lemma divsteps_terminates : forall f g M n,
   Z.Odd f -> (0 < M)%Z -> (0 <= g <= f)%Z -> (f <= M)%Z ->
-  (inject_Z M*s^(Z.of_nat n) < dr)%Q ->
-  divsteps.g (Nat.iter n divsteps.step (divsteps.init f g)) = 0%Z.
+  (inject_Z M*s^(Z.of_N n) < dr)%Q ->
+  divsteps.g (N.iter n divsteps.step (divsteps.init f g)) = 0%Z.
 Proof.
   intros f g M n Hodd HM Hgf HfM Hbound.
   destruct (bounded_zero_dec f g n) as [[k [Hk Hz]]|Hnz].
@@ -116,26 +117,23 @@ Proof.
       (initial_H1_scaled f g M HM Hgf HfM) Hnz) as Hlt.
     assert (Hr : 0 < (131072#213981)) by (vm_compute; reflexivity).
     assert (Hmul := Qmult_lt_compat_r _ _ _ C_pos Hbound).
-    assert (E : (inject_Z M*s^(Z.of_nat n))*(131072#213981) ==
-      (inject_Z M*(131072#213981))*s^(Z.of_nat n)) by ring.
+    assert (E : (inject_Z M*s^(Z.of_N n))*(131072#213981) ==
+      (inject_Z M*(131072#213981))*s^(Z.of_N n)) by ring.
     rewrite E,dr_C in Hmul. exfalso.
     apply (Qlt_irrefl C). eapply Qle_lt_trans; [exact Hlt|exact Hmul].
 Qed.
 
 Lemma divsteps_gcd : forall f g M n,
   Z.Odd f -> (0 < M)%Z -> (0 <= g <= f)%Z -> (f <= M)%Z ->
-  (inject_Z M*s^(Z.of_nat n) < dr)%Q ->
-  divsteps.g (Nat.iter n divsteps.step (divsteps.init f g)) = 0%Z /\
-  Z.abs (divsteps.f (Nat.iter n divsteps.step (divsteps.init f g))) = Z.gcd f g.
+  (inject_Z M*s^(Z.of_N n) < dr)%Q ->
+  let st := N.iter n divsteps.step (divsteps.init f g) in
+  Znumtheory.Zis_gcd f g (divsteps.f st) /\ divsteps.g st = 0%Z.
 Proof.
-  intros f g M n Hodd HM Hgf HfM Hbound.
+  intros f g M n Hodd HM Hgf HfM Hbound st.
   assert (Hz := divsteps_terminates f g M n Hodd HM Hgf HfM Hbound).
-  split; [exact Hz|].
-  assert (Hfi : Z.Odd (divsteps.f (divsteps.init f g))) by (cbn [divsteps.f]; exact Hodd).
-  pose proof (divsteps.gcd_spec n (divsteps.init f g) Hfi Hz) as Hgcd.
-  cbn [divsteps.f divsteps.g] in Hgcd.
-  destruct (Znumtheory.Zis_gcd_uniqueness_apart_sign _ _ _ _ Hgcd
-    (Znumtheory.Zgcd_is_gcd f g)) as [E|E].
-  - rewrite E,Z.abs_eq; [reflexivity|apply Z.gcd_nonneg].
-  - rewrite E,Z.abs_opp,Z.abs_eq; [reflexivity|apply Z.gcd_nonneg].
+  unfold st. split; [|exact Hz].
+  rewrite N2Nat.inj_iter.
+  apply (divsteps.gcd_spec _ (divsteps.init f g)).
+  - cbn [divsteps.f]. exact Hodd.
+  - rewrite <- N2Nat.inj_iter. exact Hz.
 Qed.

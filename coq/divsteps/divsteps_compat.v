@@ -1,9 +1,5 @@
-Require Import ZArith QArith Qpower Lqa Lra Field Psatz.
+Require Import ZArith NArith QArith Qpower Lqa Lra Field Psatz.
 Require Export QExtra.
-
-Lemma Nat_iter_add (A : Type) (f : A -> A) n m x :
-  Nat.iter (n+m) f x = Nat.iter n f (Nat.iter m f x).
-Proof. induction n; cbn; auto. f_equal. exact IHn. Qed.
 
 Lemma Qpower_0_r : forall q : Q, q^0 == 1.
 Proof. reflexivity. Qed.

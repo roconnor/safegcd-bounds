@@ -5,11 +5,11 @@ Lemma hddivsteps1201_zero : forall f g,
   Z.Odd f ->
   (f <= 2^521)%Z ->
   (0 <= g <= f)%Z ->
-  hddivsteps.g (Nat.iter 1201 hddivsteps.step (hddivsteps.init f g)) = 0%Z.
+  hddivsteps.g (N.iter 1201 hddivsteps.step (hddivsteps.init f g)) = 0%Z.
 Proof.
   intros f g Hf HM Hg.
-  refine (proj1 (hddivsteps_gcd_bits f g 521 1201 Hf Hg HM _)).
-  apply Nat.leb_le.
+  refine (proj2 (hddivsteps_gcd_bits 521 1201 _ f g Hf HM Hg)).
+  apply Z.leb_le.
   vm_compute. reflexivity.
 Qed.
 
@@ -21,10 +21,8 @@ Theorem hddivsteps1201_gcd : forall f g,
     (hddivsteps.f (N.iter 1201 hddivsteps.step (hddivsteps.init f g))).
 Proof.
 intros f g Hf HM Hg.
-rewrite N2Nat.inj_iter.
-apply (hddivsteps.gcd_spec _ (hddivsteps.init f g)).
-- cbn [hddivsteps.f]. exact Hf.
-- apply hddivsteps1201_zero; assumption.
+refine (proj1 (hddivsteps_gcd_bits 521 1201 _ f g Hf HM Hg)).
+apply Z.leb_le; vm_compute; reflexivity.
 Qed.
 
 Check hddivsteps1201_gcd.
@@ -47,7 +45,7 @@ apply hddivsteps.modulo_spec.
 - cbn [hddivsteps.f]. exact Hf.
 - apply hddivsteps.modulo_init.
 - exact Hprime.
-- apply hddivsteps1201_zero; assumption.
+- rewrite <- N2Nat.inj_iter. apply hddivsteps1201_zero; assumption.
 Qed.
 
 Check hddivsteps1201_inverse.
