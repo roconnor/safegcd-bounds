@@ -174,78 +174,61 @@ Let modulo_invariant (x : Z) (st : State) :=
  eqm (modulus st) (f st) (d st * x) /\ 
  eqm (modulus st) (g st) (e st * x).
 
-Definition inv2M (M : Z) : Z := 
- let 'Znumtheory.Euclid_intro _ _ u _ d _ _ := Znumtheory.euclid 2 M in (d*u).
-
-Lemma mul_inv2M : forall M, Z.Odd M -> eqm M (inv2M M * 2) 1.
+Lemma eqm_div2M : forall M x y z, Z.Odd M -> Z.Even x ->
+  eqm M x (y * z) -> eqm M (x / 2) (div2M M y * z).
 Proof.
-intros M HM.
-unfold inv2M.
-destruct (Znumtheory.euclid 2 M) as [u v d Hd Hgcd].
-assert (H : Znumtheory.rel_prime 2 M).
- apply Znumtheory.prime_rel_prime.
-  apply Znumtheory.prime_2.
- intros Heven.
- apply (Zeven_not_Zodd M).
- rewrite Znumtheory.Zdivide_Zdiv_eq with 2%Z M; auto with *.
+intros M x y z HM Hx Hxy.
+apply Zeven_equiv in Hx.
+assert (HM0 : M <> 0%Z).
+{ rewrite <- Z.odd_spec in HM. intros ->. discriminate. }
+assert (Hrel : Znumtheory.rel_prime M 2).
+{ apply Znumtheory.rel_prime_sym.
+  apply Znumtheory.prime_rel_prime; [apply Znumtheory.prime_2|].
+  intros H2M.
+  apply (Zeven_not_Zodd M).
+  rewrite Znumtheory.Zdivide_Zdiv_eq with 2%Z M; auto with *.
   apply Zeven_2p.
- apply Zodd_equiv; auto.
-destruct (Znumtheory.Zis_gcd_uniqueness_apart_sign _ _ _ _ Hgcd H) as [Heq|Heq];
- rewrite Heq in *;
-[|apply (f_equal Z.opp) in Hd;rewrite Z.opp_involutive in Hd;
-  replace (- (u * 2 + v * M))%Z with (- u*2 + (-v) * M)%Z in Hd by ring];
- rewrite <- Hd at 2;
- unfold eqm;
- rewrite <- Zplus_mod_idemp_r, <- (Zmult_mod_idemp_r M), Z_mod_same_full,
-         Z.mul_0_r, Z.add_0_r;
- f_equal.
-ring.
-Qed.
-
-Lemma mul_inv2M_even : forall M x, Z.Odd M -> Z.Even x ->
- eqm M (x / 2) (inv2M M * x).
-Proof.
-intros M x HM Hx.
-rewrite <- Z.div2_div.
-rewrite (Zeven_div2 x) at 2; [|apply Zeven_equiv;auto].
-rewrite Zmult_assoc.
-replace (Z.div2 x) with (1*Z.div2 x)%Z at 1 by ring.
-apply Zmult_eqm;try reflexivity.
-auto using eqm_sym, mul_inv2M.
-Qed.
-
-Lemma eqm_div2M : forall M x, Z.Odd M -> eqm M (div2M M x) (inv2M M * x).
-Proof.
-intros M x HM.
-rewrite <- (Z.mul_1_l (div2M M x)).
-apply eqm_trans with ((inv2M M * 2) * div2M M x)%Z.
- apply Zmult_eqm; try reflexivity.
- apply eqm_sym.
- apply mul_inv2M; auto.
-rewrite <- Zmult_assoc.
-apply Zmult_eqm; try reflexivity.
+  apply Zodd_equiv; auto. }
+assert (Hcancel : forall a b, eqm M (2 * a) (2 * b) -> eqm M a b).
+{ intros a b Hab.
+  assert (Hdiv : (M | 2 * (a - b))%Z).
+  { apply Znumtheory.Zmod_divide; auto.
+    replace (2 * (a - b))%Z with (2 * a - 2 * b)%Z by ring.
+    rewrite Zminus_mod.
+    unfold eqm in Hab.
+    rewrite Hab, Z.sub_diag.
+    apply Z.mod_0_l; auto. }
+  assert (Hdivab : (M | a - b)%Z).
+  { apply Znumtheory.Gauss with 2%Z; auto. }
+  assert (Hsub : eqm M (a - b) 0).
+  { unfold eqm.
+    rewrite (Znumtheory.Zdivide_mod _ _ Hdivab).
+    symmetry; apply Z.mod_0_l; auto. }
+  assert (Hadd : eqm M ((a - b) + b) (0 + b)).
+  { apply Zplus_eqm; [exact Hsub|reflexivity]. }
+  replace ((a - b) + b)%Z with a in Hadd by ring.
+  replace (0 + b)%Z with b in Hadd by ring.
+  exact Hadd. }
+apply Hcancel.
+eapply eqm_trans with (b := x).
+{ rewrite <- Z.div2_div, <- Zeven_div2; auto. reflexivity. }
+eapply eqm_trans with (b := (y * z)%Z); [exact Hxy|].
+replace (2 * (div2M M y * z))%Z with ((2 * div2M M y) * z)%Z by ring.
+apply Zmult_eqm; [|reflexivity].
+apply eqm_sym.
 unfold div2M.
-case (Z.odd x) eqn:Hx.
-* apply Zodd_bool_iff in Hx.
+case (Z.odd y) eqn:Hy.
+* apply Zodd_bool_iff in Hy.
   apply Zodd_equiv in HM.
   rewrite <- Zdiv2_div, <- Zeven_div2; auto using Zodd_plus_Zodd.
-  unfold eqm; rewrite Zplus_mod. 
+  unfold eqm; rewrite Zplus_mod.
   rewrite <- (Zmod_eqm M M), Z_mod_same_full, Z.add_0_r.
   apply Zmod_mod.
-* apply (f_equal negb) in Hx.
-  rewrite Z.negb_odd in Hx.
-  apply Zeven_bool_iff in Hx.
+* apply (f_equal negb) in Hy.
+  rewrite Z.negb_odd in Hy.
+  apply Zeven_bool_iff in Hy.
   rewrite <- Zdiv2_div, <- Zeven_div2; auto.
   reflexivity.
-Qed.
-
-Lemma eqm_div2M' : forall M x y, Z.Odd M -> 
- eqm M (inv2M M * (x * y)) (div2M M x * y).
-Proof.
-intros M x y HM.
-rewrite Zmult_assoc.
-apply Zmult_eqm;try reflexivity.
-auto using eqm_div2M, eqm_sym.
 Qed.
 
 Lemma modulo_step : forall x st, Z.Odd (modulus st) -> Z.Odd (f st) ->
@@ -256,56 +239,32 @@ intros x [delta f g d e M] HM Hf [Heqf Heqg].
 unfold modulo_invariant.
 rewrite modulus_step.
 simpl in *.
-destruct (Z.eq_dec M 1%Z) as [->|HM1].
- unfold eqm.
- rewrite !Z.mod_1_r; auto with *.
-destruct (Z.eq_dec M (-1)%Z) as [->|HM1'].
- unfold eqm.
- rewrite !(Z_mod_zero_opp_r _ _ (Z.mod_1_r _)); auto with *.
-assert (HM0 : M <> 0%Z).
- rewrite <- Z.odd_spec in HM.
- intros HM0.
- rewrite HM0 in HM.
- discriminate.
-assert (HM2 : (2 mod M)%Z <> 0%Z).
- rewrite <- Z.odd_spec in HM.
- intros H.
- apply Znumtheory.Zmod_divide in H; auto with *.
- apply Znumtheory.prime_divisors in H; auto using Znumtheory.prime_2.
- destruct H as [H|[H|[H|H]]]; try contradiction; rewrite H in HM; discriminate.
 unfold step.
 cbn -[Z.ltb Z.add Z.sub] in *.
 case (Z.even g) eqn:Hg;[|case (0 <? delta)%Z];simpl;split;auto.
 * apply Zeven_bool_iff in Hg.
   apply Zeven_equiv in Hg.
-  eapply eqm_trans;[apply mul_inv2M_even;auto|].
-  eapply eqm_trans;[|apply eqm_div2M';auto].
-  apply Zmult_eqm;try reflexivity.
-  assumption.
+  apply eqm_div2M; auto.
 * apply (f_equal negb) in Hg.
   rewrite Z.negb_even in Hg.
   rewrite Zodd_bool_iff in Hg.
   apply Zodd_equiv in Hg.
-  eapply eqm_trans;[apply mul_inv2M_even;auto|].
+  apply eqm_div2M; auto.
    apply Zeven_equiv.
    apply Zodd_plus_Zodd; apply Zodd_equiv; auto.
    apply Z.odd_spec.
    rewrite Z.odd_opp.
    apply Z.odd_spec.
    assumption.
-  eapply eqm_trans;[|apply eqm_div2M';auto].
-  apply Zmult_eqm;try reflexivity.
   replace ((e - d)*x)%Z with (e * x - d * x)%Z by ring.
   apply Zminus_eqm; auto.
 * apply (f_equal negb) in Hg.
   rewrite Z.negb_even in Hg.
   rewrite Zodd_bool_iff in Hg.
   apply Zodd_equiv in Hg.
-  eapply eqm_trans;[apply mul_inv2M_even;auto|].
+  apply eqm_div2M; auto.
    apply Zeven_equiv.
    apply Zodd_plus_Zodd; apply Zodd_equiv; auto.
-  eapply eqm_trans;[|apply eqm_div2M';auto].
-  apply Zmult_eqm;try reflexivity.
   replace ((e + d)*x)%Z with (e * x + d * x)%Z by ring.
   apply Zplus_eqm; auto.
 Qed.
