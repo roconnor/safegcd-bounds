@@ -8,7 +8,7 @@ This directory contains Coq proofs establishing upper bounds on the number of it
 
 ## Building
 
-The proofs have been developed using [Coq 8.14](https://rocq-prover.org/doc/V8.14.1/refman/index.html).
+The proofs have been developed using [Coq 8.13.2](https://rocq-prover.org/doc/V8.13.2/refman/index.html).
 
 To build the generic `divsteps`, `hddivsteps`, or `slowdivsteps` projects, run the following commands from the corresponding project directory.
 
@@ -18,7 +18,7 @@ make
 ```
 
 > [!NOTE]
-> The `slowdivsteps` project can take multiple days to verify.
+> A clean `slowdivsteps` `make -j2` build with Coq 8.13.2 was measured at 10m22s (622s), of which `divsteps724_compute.v` took 612.846s. Actual runtimes depend on hardware.
 
 ## Results
 
