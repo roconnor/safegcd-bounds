@@ -1,7 +1,9 @@
 -R . divsteps
-divsteps724_proof.v
+cv_check.v
+cv_hull.v
+divstep.v
 divsteps724.v
-divsteps_base.v
-divsteps_convexhull.v
+divsteps724_compute.v
+divsteps_compat.v
 divsteps_def.v
-divsteps_theory.v
+divsteps_dstate.v
