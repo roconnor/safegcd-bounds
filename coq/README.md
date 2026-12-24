@@ -17,9 +17,6 @@ coq_makefile -f _CoqProject -o Makefile
 make
 ```
 
-> [!NOTE]
-> A clean `slowdivsteps` `make -j2` build with Coq 8.13.2 was measured at 10m22s (622s), of which `divsteps724_compute.v` took 612.846s. Actual runtimes depend on hardware.
-
 ## Results
 
 ### Main Theorems
